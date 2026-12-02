@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+  <title>$title · Contact Press</title>
+  <style>
+    :root { color-scheme:light; font-family:system-ui,sans-serif; background:#eae8df; color:#191d1b; }
+    * { box-sizing:border-box; }
+    body { max-width:100rem; margin:0 auto; padding:1.5rem clamp(1rem,4vw,4.5rem) 4rem; }
+    h1 { margin:0; font:500 clamp(2.6rem,7vw,6rem)/.95 Georgia,serif; letter-spacing:-.055em; overflow-wrap:anywhere; }
+    p { margin:.35rem 0; color:#4a5450; }
+    .intro { padding:1.1rem 0 1.35rem; border-bottom:2px solid #1b2721; }
+    .controls { display:flex; align-items:flex-end; flex-wrap:wrap; gap:.8rem; margin:1rem 0; }
+    .controls label { display:grid; gap:.25rem; font-size:.84rem; }
+    input, select, button, .import { font:inherit; background:#f8f7f2; color:#1b2721; border:1px solid #858c82; border-radius:.3rem; padding:.5rem .65rem; }
+    button,.import { cursor:pointer; }
+    button:hover,.import:hover { background:#dce7d7; }
+    button[aria-pressed="true"] { background:#275a42; color:white; border-color:#275a42; }
+    button:focus-visible, input:focus-visible, select:focus-visible, .import:focus-within, article:focus-visible { outline:3px solid #8552ba; outline-offset:3px; }
+    [hidden] { display:none !important; }
+    .import { display:grid; position:relative; }
+    .import input { opacity:0; position:absolute; inset:0; width:100%; cursor:pointer; }
+    #summary { font-size:.9rem; margin:.25rem 0 1rem; }
+    #feedback { display:block; width:100%; font-size:.85rem; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr)); gap:1rem; }
+    .image-card { min-width:0; background:#f8f7f2; border:1px solid #bec2b5; border-radius:.65rem; overflow:hidden; }
+    .image-card[data-status=keep] { border-color:#275a42; box-shadow:0 0 0 1px #275a42; }
+    .zoom { width:100%; height:13rem; padding:.35rem; border:0; border-radius:0; display:block; background:#d5d6ca; }
+    .zoom:focus-visible { outline-offset:-3px; }
+    .zoom img { width:100%; height:100%; display:block; object-fit:contain; }
+    .meta { padding:.7rem .75rem .05rem; }
+    .meta h2 { margin:0; font:600 .82rem ui-monospace,monospace; overflow-wrap:anywhere; }
+    .meta span { font-size:.75rem; color:#4a5450; }
+    .actions { display:flex; flex-wrap:wrap; gap:.35rem; padding:.55rem .75rem .75rem; font-size:.78rem; }
+    dialog { width:min(94vw,75rem); max-height:94vh; border:1px solid #858c82; border-radius:.55rem; padding:.65rem; background:#f8f7f2; color:#1b2721; }
+    dialog::backdrop { background:#171f1bcc; }
+    dialog form { display:flex; gap:1rem; align-items:center; justify-content:space-between; }
+    dialog strong { overflow-wrap:anywhere; }
+    dialog img { width:100%; height:75vh; object-fit:contain; margin-top:.5rem; display:block; background:#d5d6ca; }
+    @media print {
+      body { padding:0; }
+      .controls,.actions,#summary,.intro p { display:none; }
+      .image-card { break-inside:avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="intro">
+    <h1>$title</h1>
+    <p>$count images · Open any image for a larger view.</p>
+  </header>
+  <nav class="controls" id="review-controls" aria-label="Image filters and review handoff" hidden>
+    <label>Find an image <input type="search" id="search" placeholder="Filename or folder"></label>
+    <label>Decision
+      <select id="filter">
+        <option value="all">All images</option>
+        <option value="">Unreviewed</option>
+        <option value="keep">Keep</option>
+        <option value="revisit">Revisit</option>
+        <option value="pass">Pass</option>
+      </select>
+    </label>
+    <button type="button" id="export">Export decisions</button>
+    <div class="import">Import decisions<input aria-label="Import decisions" type="file" id="import" accept=".json,application/json"></div>
+    <output id="feedback" aria-live="polite"></output>
+  </nav>
+  <p id="summary" aria-live="polite" hidden></p>
+  <main class="grid">
+$cards
+  </main>
+  <dialog aria-labelledby="preview-name" id="preview">
+    <form method="dialog"><strong id="preview-name"></strong><button type="submit">Close</button></form>
+    <img alt="">
+  </dialog>
+  <script>
+    const sheetId = "$sheet_id";
+    const cards = Array.from(document.querySelectorAll("[data-card]"));
+    const cardIds = new Map(cards.map(card => [card.dataset.id, card]));
+    const marks = new Set(["keep", "revisit", "pass"]);
+    const search = document.querySelector("#search");
+    const filter = document.querySelector("#filter");
+    const summary = document.querySelector("#summary");
+    const feedback = document.querySelector("#feedback");
+    const dialog = document.querySelector("#preview");
+    document.querySelector("#review-controls").hidden = false;
+    summary.hidden = false;
+
+    function setMark(card, status) {
+      card.dataset.status = status;
+      for (const button of card.querySelectorAll("[data-mark]")) {
+        const mark = button.dataset.mark;
+        if (mark) button.setAttribute("aria-pressed", String(mark === status));
+      }
+    }
+
+    function refresh() {
+      const query = search.value.trim().toLocaleLowerCase();
+      const counts = { keep: 0, revisit: 0, pass: 0 };
+      let visible = 0;
+      for (const card of cards) {
+        const status = card.dataset.status;
+        if (marks.has(status)) counts[status] += 1;
+        const match = filter.value === "all" || status === filter.value;
+        card.hidden = !match || !card.dataset.path.toLocaleLowerCase().includes(query);
+        if (!card.hidden) visible += 1;
+      }
+      summary.textContent = "Showing " + visible + " of " + cards.length + " · Keep " + counts.keep
+        + " · Revisit " + counts.revisit + " · Pass " + counts.pass
+        + " · Focus an image and press 1 Keep, 2 Revisit, 3 Pass, or 0 Clear.";
+    }
+
+    for (const card of cards) {
+      card.querySelector("[data-zoom]").addEventListener("click", () => {
+        dialog.querySelector("strong").textContent = card.dataset.path;
+        const viewer = dialog.querySelector("img");
+        viewer.src = card.querySelector("img").src;
+        viewer.alt = card.dataset.path;
+        dialog.showModal();
+      });
+      for (const button of card.querySelectorAll("[data-mark]")) {
+        button.addEventListener("click", () => {
+          setMark(card, button.dataset.mark);
+          refresh();
+        });
+      }
+      card.addEventListener("keydown", event => {
+        const keyMarks = { 0: "", 1: "keep", 2: "revisit", 3: "pass" };
+        if (event.altKey || event.ctrlKey || event.metaKey || !Object.hasOwn(keyMarks, event.key)) return;
+        event.preventDefault();
+        setMark(card, keyMarks[event.key]);
+        refresh();
+      });
+    }
+    dialog.addEventListener("close", () => dialog.querySelector("img").removeAttribute("src"));
+    search.addEventListener("input", refresh);
+    filter.addEventListener("change", refresh);
+
+    document.querySelector("#export").addEventListener("click", () => {
+      const decisions = cards.filter(card => card.dataset.status).map(card => ({
+        id: card.dataset.id,
+        path: card.dataset.path,
+        sha256: card.dataset.sha256,
+        status: card.dataset.status
+      }));
+      const json = JSON.stringify({ version: 1, sheetId, decisions }, null, 2) + "\n";
+      const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "contact-press-decisions.json";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      feedback.textContent = "Exported " + decisions.length + " decisions.";
+    });
+
+    document.querySelector("#import").addEventListener("change", async event => {
+      const input = event.target;
+      const file = input.files[0];
+      input.value = "";
+      if (!file) return;
+      try {
+        if (file.size > 32 * 1024 * 1024) throw new Error("Decision file is too large.");
+        const review = JSON.parse(await file.text());
+        if (review?.version !== 1 || review.sheetId !== sheetId || !Array.isArray(review.decisions)) {
+          throw new Error("Choose a decision export for this exact set of images.");
+        }
+        const choices = new Map();
+        for (const decision of review.decisions) {
+          const card = cardIds.get(decision?.id);
+          if (!card || choices.has(decision.id) || !marks.has(decision.status)
+              || card.dataset.path !== decision.path || card.dataset.sha256 !== decision.sha256) {
+            throw new Error("The decision file contains an invalid image record.");
+          }
+          choices.set(decision.id, decision.status);
+        }
+        for (const card of cards) setMark(card, choices.get(card.dataset.id) || "");
+        refresh();
+        feedback.textContent = "Imported " + choices.size + " decisions.";
+      } catch (error) {
+        feedback.textContent = error instanceof SyntaxError ? "The decision file is not valid JSON." : error.message;
+      }
+    });
+    refresh();
+  </script>
+</body>
+</html>

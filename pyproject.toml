@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+license = "MIT"
+license-files = ["LICENSE"]
+name = "contact-press"
+version = "0.1.0"
+description = "Pack a folder of images into one offline review sheet with decision handoff"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+contact-press = "contact_press.cli:main"
+
+[tool.setuptools]
+packages = ["contact_press"]
+
+[tool.setuptools.package-data]
+contact_press = ["sheet.html"]
