@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from contact_press.sheet import collect, write_sheet
+from image_review_packet.sheet import collect, write_sheet
 
 ROOT = Path(__file__).resolve().parents[1]
 PIXEL = base64.b64decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")
@@ -91,7 +91,7 @@ class ContactTests(unittest.TestCase):
     def test_command_produces_openable_html_and_rejects_wrong_extension(self):
         (self.images / "a.gif").write_bytes(PIXEL)
         output = self.root / "out.html"
-        command = [sys.executable, "-m", "contact_press", str(self.images)]
+        command = [sys.executable, "-m", "image_review_packet", str(self.images)]
         result = subprocess.run([*command, "-o", str(output)], cwd=ROOT, capture_output=True, encoding="utf-8")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(output.read_text(encoding="utf-8").startswith("<!doctype html>"))

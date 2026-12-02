@@ -1,4 +1,4 @@
-"""Generate six synthetic color studies for the Contact Press demo."""
+"""Generate six synthetic color studies for the Image Review Packet demo."""
 
 import math
 import struct

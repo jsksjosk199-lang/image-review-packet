@@ -9,7 +9,7 @@ from .sheet import collect, write_sheet
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Turn a folder of images into one portable offline review sheet.")
-    parser.add_argument("--version", action="version", version=f"contact-press {__version__}")
+    parser.add_argument("--version", action="version", version=f"image-review-packet {__version__}")
     parser.add_argument("directory", type=Path)
     parser.add_argument("-o", "--output", type=Path, default=Path("contact-sheet.html"))
     parser.add_argument("--title", default="Image review")
@@ -26,7 +26,7 @@ def main(argv: list[str] | None = None) -> int:
         images = collect(args.directory, args.recursive, args.pattern, args.max_mib * 1024**2, args.max_images)
         raw_bytes = write_sheet(args.output, args.title, images, args.max_mib * 1024**2)
     except (OSError, ValueError) as error:
-        print(f"contact-press: {error}", file=sys.stderr)
+        print(f"image-review-packet: {error}", file=sys.stderr)
         return 2
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")

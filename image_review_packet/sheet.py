@@ -90,7 +90,7 @@ def _card(image: Image, data: bytes, mime: str, digest: str, image_id: str) -> s
 
 
 def write_sheet(output: Path, title: str, images: list[Image], max_bytes: int) -> int:
-    template = resources.files("contact_press").joinpath("sheet.html").read_text(encoding="utf-8")
+    template = resources.files("image_review_packet").joinpath("sheet.html").read_text(encoding="utf-8")
     before, after = template.split("$cards", maxsplit=1)
     escaped_title = escape(title)
     prefix = Template(before).substitute(title=escaped_title, count=len(images))

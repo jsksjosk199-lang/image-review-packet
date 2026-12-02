@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-  <title>$title · Contact Press</title>
+  <title>$title · Image Review Packet</title>
   <style>
     :root { color-scheme:light; font-family:system-ui,sans-serif; background:#eae8df; color:#191d1b; }
     * { box-sizing:border-box; }
@@ -148,7 +148,7 @@ $cards
       const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
       const link = document.createElement("a");
       link.href = url;
-      link.download = "contact-press-decisions.json";
+      link.download = "image-review-packet-decisions.json";
       document.body.append(link);
       link.click();
       link.remove();
